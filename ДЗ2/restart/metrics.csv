@@ -1,0 +1,12 @@
+case,strategy,result,working,isolation_ms,review_ms,return_attempt_ms,working_gap_ms,old_available_ms,working_sha256,return_path
+free-1,original,restored,v1,81.312,62.274,74.081,623.281,623.281,3a6fcad91df8964007091b349579623354dee5fa3ea8c1d9e15d984012415543,/var/tmp/dz2-persistent/work/free-1/policy.txt
+free-2,original,restored,v1,72.13,63.871,81.431,354.384,354.384,3a6fcad91df8964007091b349579623354dee5fa3ea8c1d9e15d984012415543,/var/tmp/dz2-persistent/work/free-2/policy.txt
+free-3,original,restored,v1,72.848,64.075,76.822,348.032,348.032,3a6fcad91df8964007091b349579623354dee5fa3ea8c1d9e15d984012415543,/var/tmp/dz2-persistent/work/free-3/policy.txt
+busy-1,original,conflict,v2,76.639,59.435,83.797,158.532,,def15febe67d006b15d81d9bd5a645139edebdf450c507ce180f8eea0d1ae3e0,
+busy-2,original,conflict,v2,68.919,51.393,75.093,154.467,,def15febe67d006b15d81d9bd5a645139edebdf450c507ce180f8eea0d1ae3e0,
+busy-3,original,conflict,v2,68.844,65.767,69.236,155.108,,def15febe67d006b15d81d9bd5a645139edebdf450c507ce180f8eea0d1ae3e0,
+version-1,version,restored,v2,68.409,58.764,82.538,193.275,494.662,def15febe67d006b15d81d9bd5a645139edebdf450c507ce180f8eea0d1ae3e0,/var/tmp/dz2-persistent/recovered/version-1/v1-3a6fcad91df8964007091b349579623354dee5fa3ea8c1d9e15d984012415543.txt
+version-2,version,restored,v2,69.968,59.78,77.15,162.298,431.019,def15febe67d006b15d81d9bd5a645139edebdf450c507ce180f8eea0d1ae3e0,/var/tmp/dz2-persistent/recovered/version-2/v1-3a6fcad91df8964007091b349579623354dee5fa3ea8c1d9e15d984012415543.txt
+version-3,version,restored,v2,76.577,64.532,73.742,159.346,456.867,def15febe67d006b15d81d9bd5a645139edebdf450c507ce180f8eea0d1ae3e0,/var/tmp/dz2-persistent/recovered/version-3/v1-3a6fcad91df8964007091b349579623354dee5fa3ea8c1d9e15d984012415543.txt
+race,original,conflict,v2,73.189,66.931,84.521,359.889,,def15febe67d006b15d81d9bd5a645139edebdf450c507ce180f8eea0d1ae3e0,
+tamper,original,hash-mismatch,v2,73.601,63.226,78.562,148.626,,def15febe67d006b15d81d9bd5a645139edebdf450c507ce180f8eea0d1ae3e0,
