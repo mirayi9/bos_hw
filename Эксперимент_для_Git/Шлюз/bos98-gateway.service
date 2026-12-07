@@ -1,0 +1,14 @@
+[Unit]
+Description=BOS98 test resource gateway
+After=network.target
+
+[Service]
+Type=simple
+User=bos98gate
+Group=bos98gate
+ExecStart=/usr/bin/python3 /opt/bos98/gateway.py
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+UMask=0077

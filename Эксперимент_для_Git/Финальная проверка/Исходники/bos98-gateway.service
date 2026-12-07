@@ -1,0 +1,22 @@
+[Unit]
+Description=BOS98 test resource gateway
+Wants=network-online.target chronyd.service
+Requires=samba.service
+After=network-online.target chronyd.service samba.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=bos98gate
+Group=bos98gate
+ExecStart=/usr/bin/python3 /opt/bos98/gateway.py
+Restart=on-failure
+RestartSec=3s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
