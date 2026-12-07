@@ -1,0 +1,103 @@
+#!/bin/bash
+set -euo pipefail
+export LC_ALL=C
+w=/mnt/work
+e=/mnt/evidence
+r=/var/tmp/dz1-extended
+mode=$1
+uid1=$(id -u dz1rolea 2>/dev/null || true)
+if [ "$mode" = series ]; then
+ test -z "$uid1"
+ ! id dz1roleb >/dev/null 2>&1
+ useradd -M -s /sbin/nologin dz1rolea
+ useradd -M -s /sbin/nologin dz1roleb
+ install -d -m 0755 "$r" "$e/extended"
+ type runuser auditctl python3
+fi
+e=$e/extended
+log=$(awk '$1=="log_file" {print $3; exit}' /etc/audit/auditd.conf)
+test -f "$log"
+uid1=$(id -u dz1rolea)
+uid2=$(id -u dz1roleb)
+gid1=$(id -g dz1rolea)
+gid2=$(id -g dz1roleb)
+record() {
+ local name=$1
+ auditctl -s >"$item.$name.audit"
+ awk '{print $14, $15}' "/proc/$pid/stat" >"$item.$name.cpu"
+ grep '^write_bytes:' "/proc/$pid/io" >"$item.$name.io"
+ head -1 /proc/stat >"$item.$name.system"
+}
+prepare() {
+ local dir=$1
+ install -d -m 0755 "$dir"
+ for role in dz1rolea dz1roleb; do
+  python3 "$w/workload2.py" prepare "$dir" "$role" "$(id -u "$role")" "$(id -g "$role")"
+ done
+}
+run() {
+ local tag=$1 key=$2 dir=$3
+ item="$e/$tag"
+ auditctl -l | grep "$key" >"$item.active.txt"
+ local pid=$(systemctl show -p MainPID --value auditd)
+ local inode=$(stat -c %i "$log") start=$(stat -c %s "$log")
+ record before
+ local t0=$(date +%s%N)
+ for role in dz1rolea dz1roleb; do
+  runuser -u "$role" -- python3 "$r/workload.py" run "$dir" "$role" "$(id -u "$role")" "$(id -g "$role")"
+ done >"$item.jsonl"
+ echo "$(( ($(date +%s%N)-t0)/1000000 ))" >"$item.elapsed-ms"
+ sleep 2
+ record after
+ python3 "$w/capture2.py" "$log" "$inode" "$start" "$r/window"
+ python3 "$w/evaluate2.py" "$r/window" "$item" /mnt/evidence/syscalls.txt "$key"
+}
+if [ "$mode" = series ]; then
+ install -m 0644 "$w/workload2.py" "$r/workload.py"
+ { date -Is; id dz1rolea; id dz1roleb; getent passwd dz1rolea dz1roleb; getconf CLK_TCK; } | tee "$e/roles.txt"
+ cfg="$r/run.rules"
+ active=0
+ cleanup() {
+  if [ "$active" = 1 ]; then
+   sed 's/^-a /-d /' "$cfg" >"$r/remove.rules"
+   chmod 0600 "$r/remove.rules"
+   auditctl -R "$r/remove.rules"
+  fi
+ }
+ trap cleanup EXIT
+ for rep in 1 2 3; do
+  case "$rep" in 1) order="full scope access";; 2) order="scope access full";; 3) order="access full scope";; esac
+  for profile in $order; do
+   tag="$profile-$rep"
+   key="dz1x_${profile}${rep}"
+   dir="$r/$tag"
+   prepare "$dir"
+   perm=rwa
+   if [ "$profile" = access ]; then perm=wa; fi
+   (umask 077; : >"$cfg")
+   printf '%s\n' "-a always,exit -F arch=b64 -F dir=$dir/critical -F perm=$perm -F key=$key" >"$cfg"
+   if [ "$profile" = full ]; then
+    printf '%s\n' "-a always,exit -F arch=b64 -F dir=$dir/background -F perm=rwa -F key=$key" >>"$cfg"
+   fi
+   cp "$cfg" "$e/$tag.rules"
+   auditctl -R "$cfg"
+   active=1
+   run "$tag" "$key" "$dir"
+   cleanup
+   active=0
+  done
+ done
+ auditctl -l | tee "$e/rules-after.txt"
+ touch "$e/series-complete"
+elif [ "$mode" = prep ]; then
+ dir="$r/restart"
+ prepare "$dir"
+ f=/etc/audit/rules.d/73-dz1-extended.rules
+ test ! -e "$f"
+ (umask 077; printf '%s\n' "-a always,exit -F arch=b64 -F dir=$dir/critical -F perm=rwa -F key=dz1x_restart" >"$f")
+ cp "$f" "$e/restart-1.rules"
+ { date -Is; cat /proc/sys/kernel/random/boot_id; systemctl show -p MainPID auditd; } | tee "$e/before-boot.txt"
+elif [ "$mode" = verify ]; then
+ { date -Is; cat /proc/sys/kernel/random/boot_id; systemctl is-active auditd; systemctl is-enabled auditd; systemctl show -p MainPID auditd; auditctl -l | grep dz1x_restart | sed -E 's/ -S [^ ]+//'; } | tee "$e/after-boot.txt"
+ run restart-1 dz1x_restart "$r/restart"
+fi
